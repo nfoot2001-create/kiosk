@@ -1,0 +1,1560 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>남매니저의 키오스크활용실습앱</title>
+<meta property="og:type" content="website">
+<meta property="og:title" content="남매니저의 키오스크활용실습앱">
+<meta property="og:description" content="카페·버거·병원 무인접수부터 옵션 선택, 카드 결제·대기번호표까지 한 번에 연습해 보세요!">
+<meta property="og:image" content="https://nfoot2001-create.github.io/kiosk/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="남매니저의 키오스크활용실습앱">
+<meta name="twitter:description" content="카페·버거·병원 무인접수부터 옵션 선택, 카드 결제·대기번호표까지 한 번에 연습해 보세요!">
+<meta name="twitter:image" content="https://nfoot2001-create.github.io/kiosk/og-image.png">
+<style>
+  :root {
+    --bg: #F4F5F7;
+    --surface: #FFFFFF;
+    --surface-2: #F8FAFC;
+    --border: #E2E8F0;
+    --text: #0F172A;
+    --text-muted: #64748B;
+    --accent: #EA580C;
+    --accent-soft: #FFF7ED;
+    --accent-text: #FFFFFF;
+    --green: #16A34A;
+    --green-soft: #F0FDF4;
+    --blue: #2563EB;
+    --blue-soft: #EFF6FF;
+    --danger: #DC2626;
+    --shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+    --radius: 16px;
+    --scale: 1;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0B1120;
+      --surface: #162032;
+      --surface-2: #1E293B;
+      --border: #334155;
+      --text: #F1F5F9;
+      --text-muted: #94A3B8;
+      --accent: #F97316;
+      --accent-soft: rgba(249, 115, 22, 0.16);
+      --green: #22C55E;
+      --green-soft: rgba(34, 197, 94, 0.15);
+      --blue: #60A5FA;
+      --blue-soft: rgba(96, 165, 250, 0.15);
+      --shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+    }
+  }
+
+  html.large-mode {
+    --scale: 1.18;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: calc(15px * var(--scale));
+    line-height: 1.45;
+    min-height: 100vh;
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
+  }
+
+  .app-shell {
+    max-width: 960px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+
+  /* Top Kiosk Bezel Bar */
+  .top-bar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .brand-badge {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--accent);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    font-family: 'Jua', sans-serif;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  .brand-title {
+    font-family: 'Do Hyeon', 'Jua', sans-serif;
+    font-size: calc(18px * var(--scale));
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .pill-btn {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 6px 11px;
+    font-size: calc(12.5px * var(--scale));
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: transform 0.1s ease, background 0.15s ease;
+  }
+
+  .pill-btn:active {
+    transform: scale(0.96);
+  }
+
+  .pill-btn.active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* Store Switcher */
+  .mode-tabs {
+    display: flex;
+    gap: 8px;
+    padding: 10px 14px 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .mode-tabs::-webkit-scrollbar { display: none; }
+
+  .mode-tab {
+    flex: 1 0 auto;
+    min-width: 104px;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 14px;
+    padding: 10px 12px;
+    font-size: calc(14px * var(--scale));
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    transition: all 0.15s ease;
+  }
+
+  .mode-tab.active {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(234, 88, 12, 0.25);
+  }
+
+  /* Mission Banner */
+  .mission-bar {
+    margin: 8px 14px 4px;
+    background: var(--blue-soft);
+    border: 1.5px solid rgba(37, 99, 235, 0.28);
+    border-radius: 14px;
+    padding: 10px 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .mission-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .mission-label {
+    font-size: calc(12px * var(--scale));
+    font-weight: 800;
+    color: var(--blue);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .mission-progress {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: calc(12px * var(--scale));
+    font-weight: 700;
+    color: var(--blue);
+  }
+
+  .mission-text {
+    font-size: calc(14px * var(--scale));
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  .mission-hint {
+    font-size: calc(12.5px * var(--scale));
+    color: var(--text-muted);
+  }
+
+  .mission-actions {
+    display: flex;
+    gap: 6px;
+    margin-top: 2px;
+  }
+
+  .mini-chip {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 4px 9px;
+    font-size: calc(12px * var(--scale));
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  /* Main Kiosk Screen Frame */
+  .kiosk-frame {
+    margin: 8px 14px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+
+  /* Welcome / Dine-in or Takeout Step */
+  .step-welcome {
+    padding: 28px 18px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    min-height: 380px;
+  }
+
+  .welcome-title {
+    font-family: 'Do Hyeon', 'Jua', sans-serif;
+    font-size: calc(24px * var(--scale));
+    margin: 0;
+  }
+
+  .welcome-sub {
+    color: var(--text-muted);
+    font-size: calc(14.5px * var(--scale));
+    margin: 0;
+  }
+
+  .choice-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    width: 100%;
+    max-width: 440px;
+  }
+
+  .big-choice-card {
+    border: 2px solid var(--border);
+    background: var(--surface-2);
+    border-radius: 18px;
+    padding: 22px 12px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    color: var(--text);
+    transition: transform 0.12s ease, border-color 0.15s ease;
+  }
+
+  .big-choice-card:active {
+    transform: scale(0.97);
+    border-color: var(--accent);
+  }
+
+  .big-choice-card .icon {
+    font-size: calc(40px * var(--scale));
+    line-height: 1;
+  }
+
+  .big-choice-card .label {
+    font-size: calc(17px * var(--scale));
+    font-weight: 800;
+  }
+
+  .big-choice-card .desc {
+    font-size: calc(12.5px * var(--scale));
+    color: var(--text-muted);
+  }
+
+  /* Menu Screen */
+  .kiosk-subhead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--border);
+    gap: 8px;
+  }
+
+  .place-badge {
+    font-size: calc(13px * var(--scale));
+    font-weight: 700;
+    background: var(--accent-soft);
+    color: var(--accent);
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+
+  .cat-strip {
+    display: flex;
+    gap: 6px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .cat-strip::-webkit-scrollbar { display: none; }
+
+  .cat-btn {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-muted);
+    border-radius: 999px;
+    padding: 7px 14px;
+    font-size: calc(13.5px * var(--scale));
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .cat-btn.active {
+    background: var(--text);
+    color: var(--surface);
+    border-color: var(--text);
+  }
+
+  .menu-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    padding: 12px 14px;
+  }
+
+  @media (min-width: 640px) {
+    .menu-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  .menu-card {
+    border: 1.5px solid var(--border);
+    background: var(--surface-2);
+    border-radius: 16px;
+    padding: 12px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 6px;
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.1s ease, border-color 0.15s ease;
+  }
+
+  .menu-card:active {
+    transform: scale(0.97);
+    border-color: var(--accent);
+  }
+
+  .menu-tag {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 6px;
+    border-radius: 6px;
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .menu-art {
+    width: 68px;
+    height: 68px;
+    display: grid;
+    place-items: center;
+  }
+
+  .menu-name {
+    font-size: calc(14.5px * var(--scale));
+    font-weight: 700;
+    color: var(--text);
+    word-break: keep-all;
+  }
+
+  .menu-price {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: calc(14px * var(--scale));
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  /* Cart Bar at Bottom of Kiosk */
+  .cart-panel {
+    border-top: 2px solid var(--border);
+    background: var(--surface);
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .cart-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 160px;
+    overflow-y: auto;
+  }
+
+  .cart-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--surface-2);
+    padding: 8px 10px;
+    border-radius: 10px;
+    font-size: calc(13px * var(--scale));
+  }
+
+  .cart-item-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .cart-item-title {
+    font-weight: 700;
+  }
+
+  .cart-item-opts {
+    font-size: calc(11.5px * var(--scale));
+    color: var(--text-muted);
+  }
+
+  .qty-ctrl {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .qty-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-weight: 800;
+    font-size: 15px;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+  }
+
+  .cart-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .total-box {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .total-label {
+    font-size: calc(12px * var(--scale));
+    color: var(--text-muted);
+  }
+
+  .total-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: calc(19px * var(--scale));
+    font-weight: 800;
+    color: var(--text);
+  }
+
+  .pay-btn {
+    flex: 1;
+    max-width: 220px;
+    border: none;
+    background: var(--accent);
+    color: #fff;
+    border-radius: 14px;
+    padding: 14px 18px;
+    font-size: calc(16px * var(--scale));
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(234, 88, 12, 0.25);
+  }
+
+  .pay-btn:disabled {
+    opacity: 0.4;
+    box-shadow: none;
+    cursor: not-allowed;
+  }
+
+  /* Payment & Receipt Screens */
+  .step-panel {
+    padding: 20px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .step-title {
+    font-family: 'Do Hyeon', 'Jua', sans-serif;
+    font-size: calc(21px * var(--scale));
+    margin: 0;
+    text-align: center;
+  }
+
+  .pay-methods {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .pay-card-btn {
+    border: 2px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    border-radius: 16px;
+    padding: 18px 12px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    font-size: calc(15px * var(--scale));
+  }
+
+  .pay-card-btn:active {
+    border-color: var(--accent);
+    transform: scale(0.98);
+  }
+
+  .card-insert-box {
+    border: 2px dashed var(--accent);
+    background: var(--accent-soft);
+    border-radius: 18px;
+    padding: 24px 16px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .receipt-paper {
+    background: var(--surface-2);
+    border: 1.5px solid var(--border);
+    border-radius: 16px;
+    padding: 20px 16px;
+    max-width: 380px;
+    width: 100%;
+    margin: 0 auto;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .wait-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: calc(44px * var(--scale));
+    font-weight: 800;
+    color: var(--accent);
+    line-height: 1.1;
+  }
+
+  .receipt-lines {
+    border-top: 1px dashed var(--border);
+    border-bottom: 1px dashed var(--border);
+    padding: 10px 0;
+    text-align: left;
+    font-size: calc(13px * var(--scale));
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .receipt-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  /* Hospital Kiosk Specific */
+  .hospital-box {
+    padding: 22px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .numpad-display {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: calc(24px * var(--scale));
+    font-weight: 800;
+    letter-spacing: 2px;
+    text-align: center;
+    padding: 14px;
+    border-radius: 14px;
+    background: var(--surface-2);
+    border: 2px solid var(--border);
+    min-height: 58px;
+  }
+
+  .numpad-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    max-width: 340px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  .num-key {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    border-radius: 12px;
+    padding: 14px 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: calc(20px * var(--scale));
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .num-key:active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+  }
+
+  /* Modal Sheet */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    z-index: 60;
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+    padding: 12px;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom));
+  }
+
+  .modal-backdrop.open {
+    display: flex;
+  }
+
+  @media (min-width: 640px) {
+    .modal-backdrop {
+      align-items: center;
+    }
+  }
+
+  .modal-card {
+    background: var(--surface);
+    border-radius: 22px;
+    width: 100%;
+    max-width: 460px;
+    max-height: 85vh;
+    overflow-y: auto;
+    padding: 18px 16px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.25);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .modal-title {
+    font-size: calc(18px * var(--scale));
+    font-weight: 800;
+    margin: 0;
+  }
+
+  .opt-group-title {
+    font-size: calc(13px * var(--scale));
+    font-weight: 700;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+
+  .opt-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+
+  .opt-btn {
+    border: 1.5px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    border-radius: 12px;
+    padding: 10px 8px;
+    font-size: calc(13.5px * var(--scale));
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+  }
+
+  .opt-btn.selected {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .btn-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 4px;
+  }
+
+  .btn-secondary {
+    flex: 1;
+    border: 1.5px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    border-radius: 12px;
+    padding: 13px;
+    font-size: calc(15px * var(--scale));
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .btn-primary {
+    flex: 2;
+    border: none;
+    background: var(--accent);
+    color: #fff;
+    border-radius: 12px;
+    padding: 13px;
+    font-size: calc(15px * var(--scale));
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .toast {
+    position: fixed;
+    top: 64px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--green);
+    color: #fff;
+    padding: 10px 18px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: calc(14px * var(--scale));
+    box-shadow: 0 8px 24px rgba(22, 163, 74, 0.35);
+    z-index: 80;
+    display: none;
+    white-space: nowrap;
+  }
+
+  .toast.show {
+    display: block;
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="top-bar">
+    <div class="brand">
+      <div class="brand-badge">키</div>
+      <div class="brand-title">남매니저의 키오스크활용실습앱</div>
+    </div>
+    <div class="top-actions">
+      <button type="button" class="pill-btn" id="btnLarge" onclick="toggleLarge()">🔍 큰글씨</button>
+      <button type="button" class="pill-btn" id="btnVoice" onclick="toggleVoice()">🔊 음성</button>
+      <button type="button" class="pill-btn" onclick="resetFlow()">↺ 처음</button>
+    </div>
+  </header>
+
+  <nav class="mode-tabs" aria-label="키오스크 업종 선택">
+    <button type="button" class="mode-tab active" data-mode="cafe" onclick="switchMode('cafe')">☕ 카페</button>
+    <button type="button" class="mode-tab" data-mode="burger" onclick="switchMode('burger')">🍔 버거·세트</button>
+    <button type="button" class="mode-tab" data-mode="hospital" onclick="switchMode('hospital')">🏥 병원 접수</button>
+  </nav>
+
+  <section class="mission-bar" id="missionBar">
+    <div class="mission-head">
+      <span class="mission-label">🎯 수업 실습 미션</span>
+      <span class="mission-progress" id="missionProgress">완료 0 / 4</span>
+    </div>
+    <div class="mission-text" id="missionText"></div>
+    <div class="mission-hint" id="missionHint" style="display:none;"></div>
+    <div class="mission-actions">
+      <button type="button" class="mini-chip" onclick="toggleHint()">💡 힌트 보기</button>
+      <button type="button" class="mini-chip" onclick="nextMission()">다른 미션</button>
+      <button type="button" class="mini-chip" onclick="toggleMissionBar()">미션 숨기기</button>
+    </div>
+  </section>
+
+  <main class="kiosk-frame" id="kioskMain"></main>
+</div>
+
+<!-- Option Modal -->
+<div class="modal-backdrop" id="optionModal">
+  <div class="modal-card" id="optionModalCard"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SVG_ART = {
+  americano: `<svg viewBox="0 0 64 64" width="60" height="60"><rect x="18" y="18" width="28" height="36" rx="5" fill="#92400E" stroke="#451A03" stroke-width="2"/><rect x="15" y="13" width="34" height="7" rx="3" fill="#FDE68A" stroke="#451A03" stroke-width="2"/><path d="M36 4 L32 13" stroke="#EA580C" stroke-width="3" stroke-linecap="round"/><rect x="22" y="25" width="8" height="8" rx="2" fill="rgba(255,255,255,0.45)"/><rect x="33" y="28" width="8" height="8" rx="2" fill="rgba(255,255,255,0.45)"/></svg>`,
+  latte: `<svg viewBox="0 0 64 64" width="60" height="60"><rect x="18" y="18" width="28" height="36" rx="5" fill="#D97706" stroke="#78350F" stroke-width="2"/><rect x="18" y="18" width="28" height="14" rx="3" fill="#FEF3C7"/><rect x="15" y="13" width="34" height="7" rx="3" fill="#FFFFFF" stroke="#78350F" stroke-width="2"/><circle cx="32" cy="39" r="5" fill="#FEF3C7" opacity="0.6"/></svg>`,
+  ade: `<svg viewBox="0 0 64 64" width="60" height="60"><path d="M19 18 L45 18 L41 54 L23 54 Z" fill="#FDE047" stroke="#A16207" stroke-width="2"/><circle cx="42" cy="18" r="8" fill="#FACC15" stroke="#A16207" stroke-width="2"/><path d="M28 6 L31 18" stroke="#16A34A" stroke-width="3" stroke-linecap="round"/><circle cx="29" cy="34" r="3" fill="#fff" opacity="0.7"/><circle cx="36" cy="42" r="2.5" fill="#fff" opacity="0.7"/></svg>`,
+  tea: `<svg viewBox="0 0 64 64" width="60" height="60"><path d="M16 24 H44 V42 C44 49 38 54 30 54 C22 54 16 49 16 42 Z" fill="#FB923C" stroke="#9A3412" stroke-width="2"/><path d="M44 28 H49 C52 28 53 31 53 34 C53 37 52 40 49 40 H44" fill="none" stroke="#9A3412" stroke-width="2.5"/><path d="M24 14 Q26 10 24 7 M33 14 Q35 10 33 7" stroke="#CBD5E1" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>`,
+  cake: `<svg viewBox="0 0 64 64" width="60" height="60"><path d="M12 34 L50 24 L52 48 L12 48 Z" fill="#FDE68A" stroke="#B45309" stroke-width="2"/><path d="M12 34 L50 24 L42 16 L12 34 Z" fill="#FEF9C3" stroke="#B45309" stroke-width="2"/><circle cx="30" cy="22" r="4" fill="#DC2626"/></svg>`,
+  bread: `<svg viewBox="0 0 64 64" width="60" height="60"><ellipse cx="32" cy="36" rx="22" ry="15" fill="#F59E0B" stroke="#92400E" stroke-width="2"/><path d="M22 27 Q27 33 24 41 M33 25 Q38 32 35 42" stroke="#FEF3C7" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>`,
+  burger: `<svg viewBox="0 0 64 64" width="60" height="60"><path d="M12 28 C12 16 52 16 52 28 Z" fill="#F59E0B" stroke="#78350F" stroke-width="2"/><rect x="10" y="29" width="44" height="5" rx="2.5" fill="#22C55E"/><rect x="11" y="34" width="42" height="7" rx="3" fill="#78350F"/><path d="M12 42 H52 V47 C52 50 49 52 46 52 H18 C15 52 12 50 12 47 Z" fill="#F59E0B" stroke="#78350F" stroke-width="2"/></svg>`,
+  shrimp: `<svg viewBox="0 0 64 64" width="60" height="60"><path d="M12 28 C12 16 52 16 52 28 Z" fill="#FB923C" stroke="#9A3412" stroke-width="2"/><rect x="10" y="29" width="44" height="5" rx="2.5" fill="#4ADE80"/><rect x="11" y="34" width="42" height="7" rx="3" fill="#FACC15" stroke="#A16207" stroke-width="1.5"/><path d="M12 42 H52 V48 C52 51 49 52 46 52 H18 C15 52 12 50 12 48 Z" fill="#FB923C" stroke="#9A3412" stroke-width="2"/></svg>`,
+  fries: `<svg viewBox="0 0 64 64" width="60" height="60"><rect x="20" y="12" width="5" height="22" rx="2" fill="#FACC15" stroke="#A16207" stroke-width="1.5"/><rect x="29" y="9" width="5" height="25" rx="2" fill="#FDE047" stroke="#A16207" stroke-width="1.5"/><rect x="38" y="13" width="5" height="21" rx="2" fill="#FACC15" stroke="#A16207" stroke-width="1.5"/><path d="M16 28 H48 L44 54 H20 Z" fill="#DC2626" stroke="#7F1D1D" stroke-width="2"/></svg>`,
+  cheese: `<svg viewBox="0 0 64 64" width="60" height="60"><rect x="14" y="22" width="36" height="8" rx="4" fill="#FBBF24" stroke="#B45309" stroke-width="2" transform="rotate(-12 32 26)"/><rect x="14" y="36" width="36" height="8" rx="4" fill="#F59E0B" stroke="#B45309" stroke-width="2" transform="rotate(8 32 40)"/></svg>`,
+  cola: `<svg viewBox="0 0 64 64" width="60" height="60"><path d="M20 18 H44 L41 54 H23 Z" fill="#1E293B" stroke="#0F172A" stroke-width="2"/><rect x="17" y="13" width="30" height="6" rx="2" fill="#E2E8F0" stroke="#0F172A" stroke-width="1.5"/><path d="M35 5 L32 13" stroke="#EF4444" stroke-width="3" stroke-linecap="round"/></svg>`
+};
+
+const DATA = {
+  cafe: {
+    name: "행복카페 키오스크",
+    categories: ["커피", "음료·차", "디저트"],
+    items: [
+      { id: "americano", cat: "커피", name: "아메리카노", price: 2000, tag: "인기", art: "americano", hasCoffeeOpts: true },
+      { id: "latte", cat: "커피", name: "카페라떼", price: 3200, art: "latte", hasCoffeeOpts: true },
+      { id: "vanilla", cat: "커피", name: "바닐라라떼", price: 3700, art: "latte", hasCoffeeOpts: true },
+      { id: "lemon", cat: "음료·차", name: "레몬에이드", price: 3500, tag: "시원", art: "ade", hasTempOnly: false },
+      { id: "yuzu", cat: "음료·차", name: "유자차", price: 3500, art: "tea", hasTempChoice: true },
+      { id: "cake", cat: "디저트", name: "치즈케이크", price: 4500, art: "cake" },
+      { id: "bread", cat: "디저트", name: "소금빵", price: 3000, tag: "추천", art: "bread" }
+    ]
+  },
+  burger: {
+    name: "굿버거 키오스크",
+    categories: ["버거", "사이드·음료"],
+    items: [
+      { id: "bulgogi", cat: "버거", name: "불고기버거", price: 4800, tag: "인기", art: "burger", canSet: true },
+      { id: "shrimp", cat: "버거", name: "새우버거", price: 5200, art: "shrimp", canSet: true },
+      { id: "cheese_b", cat: "버거", name: "더블치즈버거", price: 5800, art: "burger", canSet: true },
+      { id: "fries", cat: "사이드·음료", name: "감자튀김", price: 2200, art: "fries" },
+      { id: "cstick", cat: "사이드·음료", name: "치즈스틱(2조각)", price: 2600, art: "cheese" },
+      { id: "cola", cat: "사이드·음료", name: "콜라", price: 2000, art: "cola" }
+    ]
+  }
+};
+
+const MISSIONS = [
+  {
+    id: "m1",
+    mode: "cafe",
+    title: "☕ 미션 1: 매장 이용으로 '아이스 아메리카노 1잔(연하게)' 주문하고 영수증 받기",
+    hint: "매장에서 먹기 → 아메리카노 → ICE + 연하게(샷 빼기) → 담기 → 결제하기 → 영수증 출력!",
+    check: (ctx) => ctx.mode === "cafe" && ctx.place === "매장" && ctx.receipt === true &&
+      ctx.items.some(i => i.id === "americano" && i.opts.includes("ICE") && i.opts.includes("연하게"))
+  },
+  {
+    id: "m2",
+    mode: "cafe",
+    title: "🍰 미션 2: 포장으로 '따뜻한 카페라떼'와 '치즈케이크' 같이 주문하기",
+    hint: "포장하기 → 카페라떼(HOT) 담기 → 디저트 탭 → 치즈케이크 담기 → 결제하기!",
+    check: (ctx) => ctx.mode === "cafe" && ctx.place === "포장" &&
+      ctx.items.some(i => i.id === "latte" && i.opts.includes("HOT")) &&
+      ctx.items.some(i => i.id === "cake")
+  },
+  {
+    id: "m3",
+    mode: "burger",
+    title: "🍔 미션 3: '불고기버거 세트' 주문하면서 사이드를 '치즈스틱'으로 바꾸기",
+    hint: "매장/포장 선택 → 불고기버거 → 세트(+2,500원) → 사이드에서 치즈스틱(+400원) 선택!",
+    check: (ctx) => ctx.mode === "burger" &&
+      ctx.items.some(i => i.id === "bulgogi" && i.opts.includes("세트") && i.opts.includes("치즈스틱"))
+  },
+  {
+    id: "m4",
+    mode: "hospital",
+    title: "🏥 미션 4: 병원 무인접수기에서 '내과' 진료 접수 번호표 받기",
+    hint: "진료 접수 → 주민번호 앞 6자리 입력(예: 710216) → 내과 선택 → 접수 완료!",
+    check: (ctx) => ctx.mode === "hospital" && ctx.dept === "내과"
+  }
+];
+
+let state = {
+  mode: "cafe",
+  step: "welcome", // welcome | menu | pay | card_wait | receipt | hospital_home | hospital_id | hospital_dept | hospital_done
+  place: "매장",
+  cat: "커피",
+  cart: [],
+  payMethod: "신용/체크카드",
+  wantReceipt: true,
+  orderNum: 104,
+  missionIdx: 0,
+  showHint: false,
+  showMissionBar: true,
+  largeMode: false,
+  voiceOn: false,
+  hospBirth: "",
+  hospDept: "",
+  hospAction: "진료 접수"
+};
+
+function getDoneCount() {
+  return MISSIONS.filter(m => localStorage.getItem("kiosk_done_" + m.id) === "1").length;
+}
+
+function speak(text) {
+  if (!state.voiceOn) return;
+  try {
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "ko-KR";
+      u.rate = 0.95;
+      window.speechSynthesis.speak(u);
+    }
+  } catch (e) {}
+}
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 2600);
+}
+
+function toggleLarge() {
+  state.largeMode = !state.largeMode;
+  document.documentElement.classList.toggle("large-mode", state.largeMode);
+  document.getElementById("btnLarge").classList.toggle("active", state.largeMode);
+}
+
+function toggleVoice() {
+  state.voiceOn = !state.voiceOn;
+  document.getElementById("btnVoice").classList.toggle("active", state.voiceOn);
+  if (state.voiceOn) speak("음성 안내를 켰습니다.");
+}
+
+function toggleHint() {
+  state.showHint = !state.showHint;
+  renderMission();
+}
+
+function toggleMissionBar() {
+  state.showMissionBar = !state.showMissionBar;
+  const bar = document.getElementById("missionBar");
+  bar.style.display = state.showMissionBar ? "flex" : "none";
+}
+
+function nextMission() {
+  state.missionIdx = (state.missionIdx + 1) % MISSIONS.length;
+  state.showHint = false;
+  const m = MISSIONS[state.missionIdx];
+  if (m.mode !== state.mode) {
+    switchMode(m.mode, true);
+  } else {
+    renderMission();
+  }
+}
+
+function renderMission() {
+  const m = MISSIONS[state.missionIdx];
+  const done = localStorage.getItem("kiosk_done_" + m.id) === "1";
+  document.getElementById("missionProgress").textContent = `완료 ${getDoneCount()} / ${MISSIONS.length}`;
+  document.getElementById("missionText").textContent = (done ? "✅ " : "") + m.title;
+  const hintEl = document.getElementById("missionHint");
+  hintEl.textContent = "힌트: " + m.hint;
+  hintEl.style.display = state.showHint ? "block" : "none";
+}
+
+function switchMode(mode, keepMission) {
+  state.mode = mode;
+  document.querySelectorAll(".mode-tab").forEach(b => {
+    b.classList.toggle("active", b.dataset.mode === mode);
+  });
+  if (!keepMission) {
+    const idx = MISSIONS.findIndex(m => m.mode === mode);
+    if (idx >= 0) state.missionIdx = idx;
+    state.showHint = false;
+  }
+  resetFlow();
+}
+
+function resetFlow() {
+  state.cart = [];
+  state.hospBirth = "";
+  state.hospDept = "";
+  if (state.mode === "hospital") {
+    state.step = "hospital_home";
+  } else {
+    state.step = "welcome";
+    state.cat = DATA[state.mode].categories[0];
+  }
+  renderMission();
+  renderMain();
+}
+
+function formatWon(n) {
+  return n.toLocaleString("ko-KR") + "원";
+}
+
+function selectPlace(place) {
+  state.place = place;
+  state.step = "menu";
+  speak(place + "을 선택하셨습니다. 메뉴를 골라주세요.");
+  renderMain();
+}
+
+function selectCat(cat) {
+  state.cat = cat;
+  renderMain();
+}
+
+function openItemModal(itemId) {
+  const item = DATA[state.mode].items.find(i => i.id === itemId);
+  if (!item) return;
+
+  // Simple items with no options go straight to cart
+  if (!item.hasCoffeeOpts && !item.hasTempChoice && !item.canSet) {
+    addToCart(item, [], 0);
+    return;
+  }
+
+  let sel = {
+    temp: item.hasCoffeeOpts || item.hasTempChoice ? "ICE" : null,
+    size: item.hasCoffeeOpts ? "기본(M)" : null,
+    shot: item.hasCoffeeOpts ? "기본" : null,
+    setType: item.canSet ? "단품" : null,
+    side: "감자튀김",
+    drink: "콜라"
+  };
+
+  if (item.id === "yuzu") sel.temp = "HOT";
+
+  const modal = document.getElementById("optionModal");
+  const card = document.getElementById("optionModalCard");
+
+  function drawModal() {
+    let extra = 0;
+    if (sel.size === "큰사이즈(L)") extra += 500;
+    if (sel.shot === "샷 추가") extra += 500;
+    if (sel.setType === "세트") {
+      extra += 2500;
+      if (sel.side === "치즈스틱") extra += 400;
+    }
+
+    let html = `
+      <div class="modal-head">
+        <h3 class="modal-title">${item.name} 옵션 선택</h3>
+        <span class="menu-price">${formatWon(item.price + extra)}</span>
+      </div>
+    `;
+
+    if (sel.temp !== null) {
+      html += `
+        <div>
+          <div class="opt-group-title">1. 온도 (필수)</div>
+          <div class="opt-grid">
+            <button type="button" class="opt-btn ${sel.temp === 'ICE' ? 'selected' : ''}" data-k="temp" data-v="ICE">❄️ 차갑게 (ICE)</button>
+            <button type="button" class="opt-btn ${sel.temp === 'HOT' ? 'selected' : ''}" data-k="temp" data-v="HOT">🔥 따뜻하게 (HOT)</button>
+          </div>
+        </div>`;
+    }
+
+    if (sel.size !== null) {
+      html += `
+        <div>
+          <div class="opt-group-title">2. 크기 선택</div>
+          <div class="opt-grid">
+            <button type="button" class="opt-btn ${sel.size === '기본(M)' ? 'selected' : ''}" data-k="size" data-v="기본(M)">기본 (M)</button>
+            <button type="button" class="opt-btn ${sel.size === '큰사이즈(L)' ? 'selected' : ''}" data-k="size" data-v="큰사이즈(L)">큰사이즈 (L) +500원</button>
+          </div>
+        </div>`;
+    }
+
+    if (sel.shot !== null) {
+      html += `
+        <div>
+          <div class="opt-group-title">3. 진하기 (농도)</div>
+          <div class="opt-grid">
+            <button type="button" class="opt-btn ${sel.shot === '기본' ? 'selected' : ''}" data-k="shot" data-v="기본">기본</button>
+            <button type="button" class="opt-btn ${sel.shot === '연하게' ? 'selected' : ''}" data-k="shot" data-v="연하게">연하게 (샷 빼기)</button>
+            <button type="button" class="opt-btn ${sel.shot === '샷 추가' ? 'selected' : ''}" data-k="shot" data-v="샷 추가">진하게 (샷 추가) +500원</button>
+          </div>
+        </div>`;
+    }
+
+    if (sel.setType !== null) {
+      html += `
+        <div>
+          <div class="opt-group-title">1. 단품 / 세트 선택</div>
+          <div class="opt-grid">
+            <button type="button" class="opt-btn ${sel.setType === '단품' ? 'selected' : ''}" data-k="setType" data-v="단품">버거 단품</button>
+            <button type="button" class="opt-btn ${sel.setType === '세트' ? 'selected' : ''}" data-k="setType" data-v="세트">세트 (+2,500원)</button>
+          </div>
+        </div>`;
+      if (sel.setType === "세트") {
+        html += `
+          <div>
+            <div class="opt-group-title">2. 사이드 변경</div>
+            <div class="opt-grid">
+              <button type="button" class="opt-btn ${sel.side === '감자튀김' ? 'selected' : ''}" data-k="side" data-v="감자튀김">감자튀김 (기본)</button>
+              <button type="button" class="opt-btn ${sel.side === '치즈스틱' ? 'selected' : ''}" data-k="side" data-v="치즈스틱">치즈스틱 (+400원)</button>
+            </div>
+          </div>
+          <div>
+            <div class="opt-group-title">3. 음료 선택</div>
+            <div class="opt-grid">
+              <button type="button" class="opt-btn ${sel.drink === '콜라' ? 'selected' : ''}" data-k="drink" data-v="콜라">콜라 (기본)</button>
+              <button type="button" class="opt-btn ${sel.drink === '사이다' ? 'selected' : ''}" data-k="drink" data-v="사이다">사이다</button>
+            </div>
+          </div>`;
+      }
+    }
+
+    html += `
+      <div class="btn-row">
+        <button type="button" class="btn-secondary" id="modalCancel">취소</button>
+        <button type="button" class="btn-primary" id="modalAdd">장바구니 담기</button>
+      </div>
+    `;
+
+    card.innerHTML = html;
+    card.querySelectorAll(".opt-btn").forEach(btn => {
+      btn.onclick = () => {
+        sel[btn.dataset.k] = btn.dataset.v;
+        drawModal();
+      };
+    });
+    document.getElementById("modalCancel").onclick = () => modal.classList.remove("open");
+    document.getElementById("modalAdd").onclick = () => {
+      const opts = [];
+      if (sel.temp) opts.push(sel.temp);
+      if (sel.size) opts.push(sel.size);
+      if (sel.shot && sel.shot !== "기본") opts.push(sel.shot);
+      if (sel.setType) {
+        opts.push(sel.setType);
+        if (sel.setType === "세트") {
+          opts.push(sel.side, sel.drink);
+        }
+      }
+      addToCart(item, opts, extra);
+      modal.classList.remove("open");
+    };
+  }
+
+  drawModal();
+  modal.classList.add("open");
+}
+
+function addToCart(item, opts, extra) {
+  const unitPrice = item.price + extra;
+  const optStr = opts.join(" · ");
+  const existing = state.cart.find(c => c.id === item.id && c.optStr === optStr);
+  if (existing) {
+    existing.qty += 1;
+  } else {
+    state.cart.push({ id: item.id, name: item.name, price: unitPrice, opts, optStr, qty: 1 });
+  }
+  speak(item.name + " 담았습니다.");
+  renderMain();
+}
+
+function changeQty(idx, delta) {
+  state.cart[idx].qty += delta;
+  if (state.cart[idx].qty <= 0) state.cart.splice(idx, 1);
+  renderMain();
+}
+
+function cartTotal() {
+  return state.cart.reduce((s, c) => s + c.price * c.qty, 0);
+}
+
+function goPay() {
+  if (!state.cart.length) return;
+  state.step = "pay";
+  speak("결제 수단을 선택해 주세요.");
+  renderMain();
+}
+
+function choosePayMethod(method) {
+  state.payMethod = method;
+  state.step = "card_wait";
+  speak(method === "신용/체크카드" ? "카드를 투입구에 끝까지 넣어주세요." : "바코드 또는 화면을 스캔해 주세요.");
+  renderMain();
+}
+
+function finishPayment(wantReceipt) {
+  state.wantReceipt = wantReceipt;
+  state.orderNum += 1;
+  state.step = "receipt";
+  speak("결제가 완료되었습니다. 대기번호 " + state.orderNum + "번입니다.");
+  checkMissionCompletion({
+    mode: state.mode,
+    place: state.place,
+    receipt: wantReceipt,
+    items: state.cart
+  });
+  renderMain();
+}
+
+function checkMissionCompletion(ctx) {
+  const m = MISSIONS[state.missionIdx];
+  if (m && m.check(ctx)) {
+    localStorage.setItem("kiosk_done_" + m.id, "1");
+    renderMission();
+    showToast("🎉 미션 성공! 정말 잘하셨어요!");
+  }
+}
+
+function renderMain() {
+  const el = document.getElementById("kioskMain");
+
+  if (state.mode === "hospital") {
+    renderHospital(el);
+    return;
+  }
+
+  const store = DATA[state.mode];
+
+  if (state.step === "welcome") {
+    el.innerHTML = `
+      <div class="step-welcome">
+        <p class="welcome-sub">${store.name}</p>
+        <h2 class="welcome-title">어디서 드시나요?</h2>
+        <div class="choice-grid">
+          <button type="button" class="big-choice-card" onclick="selectPlace('매장')">
+            <span class="icon">🍽️</span>
+            <span class="label">매장에서 먹기</span>
+            <span class="desc">다회용기 · 쟁반 제공</span>
+          </button>
+          <button type="button" class="big-choice-card" onclick="selectPlace('포장')">
+            <span class="icon">🛍️</span>
+            <span class="label">포장하기</span>
+            <span class="desc">가지고 나가기</span>
+          </button>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  if (state.step === "menu") {
+    const items = store.items.filter(i => i.cat === state.cat);
+    const total = cartTotal();
+    const count = state.cart.reduce((s, c) => s + c.qty, 0);
+
+    el.innerHTML = `
+      <div class="kiosk-subhead">
+        <span class="place-badge">${state.place === '매장' ? '🍽️ 매장 이용' : '🛍️ 포장 주문'}</span>
+        <button type="button" class="mini-chip" onclick="state.step='welcome'; renderMain();">이용방법 변경</button>
+      </div>
+      <div class="cat-strip">
+        ${store.categories.map(c => `
+          <button type="button" class="cat-btn ${c === state.cat ? 'active' : ''}" onclick="selectCat('${c}')">${c}</button>
+        `).join("")}
+      </div>
+      <div class="menu-grid">
+        ${items.map(i => `
+          <button type="button" class="menu-card" onclick="openItemModal('${i.id}')">
+            ${i.tag ? `<span class="menu-tag">${i.tag}</span>` : ""}
+            <div class="menu-art">${SVG_ART[i.art] || ""}</div>
+            <div class="menu-name">${i.name}</div>
+            <div class="menu-price">${formatWon(i.price)}</div>
+          </button>
+        `).join("")}
+      </div>
+      <div class="cart-panel">
+        ${state.cart.length ? `
+          <div class="cart-list">
+            ${state.cart.map((c, idx) => `
+              <div class="cart-item">
+                <div class="cart-item-info">
+                  <div class="cart-item-title">${c.name}</div>
+                  ${c.optStr ? `<div class="cart-item-opts">${c.optStr}</div>` : ""}
+                </div>
+                <div class="qty-ctrl">
+                  <button type="button" class="qty-btn" onclick="changeQty(${idx}, -1)">-</button>
+                  <span>${c.qty}</span>
+                  <button type="button" class="qty-btn" onclick="changeQty(${idx}, 1)">+</button>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        ` : `<div style="color:var(--text-muted); font-size:calc(13px * var(--scale)); text-align:center;">메뉴를 눌러 장바구니에 담아 보세요.</div>`}
+        <div class="cart-footer">
+          <div class="total-box">
+            <span class="total-label">총 ${count}개</span>
+            <span class="total-val">${formatWon(total)}</span>
+          </div>
+          <button type="button" class="pay-btn" ${state.cart.length ? "" : "disabled"} onclick="goPay()">결제하기</button>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  if (state.step === "pay") {
+    el.innerHTML = `
+      <div class="step-panel">
+        <h2 class="step-title">결제 방법을 선택하세요</h2>
+        <div class="receipt-paper" style="text-align:left;">
+          <div class="receipt-row"><span>이용 방식</span><strong>${state.place}</strong></div>
+          <div class="receipt-row"><span>총 결제금액</span><strong style="color:var(--accent);">${formatWon(cartTotal())}</strong></div>
+        </div>
+        <div class="pay-methods">
+          <button type="button" class="pay-card-btn" onclick="choosePayMethod('신용/체크카드')">
+            <span style="font-size:32px;">💳</span>
+            <span>신용·체크카드</span>
+          </button>
+          <button type="button" class="pay-card-btn" onclick="choosePayMethod('삼성페이/페이')">
+            <span style="font-size:32px;">📱</span>
+            <span>삼성페이·간편결제</span>
+          </button>
+          <button type="button" class="pay-card-btn" onclick="choosePayMethod('카카오페이')">
+            <span style="font-size:32px;">💛</span>
+            <span>카카오페이</span>
+          </button>
+          <button type="button" class="pay-card-btn" onclick="choosePayMethod('모바일 쿠폰')">
+            <span style="font-size:32px;">🎟️</span>
+            <span>모바일 쿠폰</span>
+          </button>
+        </div>
+        <button type="button" class="btn-secondary" onclick="state.step='menu'; renderMain();">이전으로 (메뉴 추가)</button>
+      </div>
+    `;
+    return;
+  }
+
+  if (state.step === "card_wait") {
+    el.innerHTML = `
+      <div class="step-panel">
+        <h2 class="step-title">${state.payMethod} 결제</h2>
+        <div class="card-insert-box">
+          <div style="font-size:46px;">💳⬇️</div>
+          <div style="font-weight:800; font-size:calc(16px * var(--scale));">아래 버튼 중 하나를 눌러 결제를 마쳐 보세요</div>
+          <div style="color:var(--text-muted); font-size:calc(13px * var(--scale));">실제 매장에서는 카드 투입구에 IC칩을 앞으로 넣어 줍니다.</div>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn-secondary" onclick="finishPayment(false)">영수증 미출력</button>
+          <button type="button" class="btn-primary" onclick="finishPayment(true)">🧾 영수증 출력하고 결제</button>
+        </div>
+        <button type="button" class="btn-secondary" onclick="state.step='pay'; renderMain();">결제수단 다시 고르기</button>
+      </div>
+    `;
+    return;
+  }
+
+  if (state.step === "receipt") {
+    el.innerHTML = `
+      <div class="step-panel">
+        <div class="receipt-paper">
+          <div style="font-weight:700; color:var(--green);">✅ 주문이 완료되었습니다!</div>
+          <div style="font-size:calc(13px * var(--scale)); color:var(--text-muted);">대기 번호</div>
+          <div class="wait-num">${state.orderNum}</div>
+          <div class="receipt-lines">
+            <div class="receipt-row"><span>구분</span><span>${state.place}</span></div>
+            <div class="receipt-row"><span>결제</span><span>${state.payMethod}</span></div>
+            <div class="receipt-row"><span>영수증</span><span>${state.wantReceipt ? "출력함" : "미출력"}</span></div>
+            ${state.cart.map(c => `
+              <div class="receipt-row">
+                <span>${c.name} × ${c.qty}</span>
+                <span>${formatWon(c.price * c.qty)}</span>
+              </div>
+            `).join("")}
+            <div class="receipt-row" style="font-weight:800; margin-top:4px;">
+              <span>합계</span>
+              <span>${formatWon(cartTotal())}</span>
+            </div>
+          </div>
+          <button type="button" class="btn-primary" onclick="resetFlow()">처음 화면으로 돌아가기</button>
+        </div>
+      </div>
+    `;
+  }
+}
+
+/* Hospital Mode */
+function renderHospital(el) {
+  if (state.step === "hospital_home") {
+    el.innerHTML = `
+      <div class="step-welcome">
+        <p class="welcome-sub">구미행복병원 무인 안내기</p>
+        <h2 class="welcome-title">원하시는 업무를 눌러주세요</h2>
+        <div class="choice-grid">
+          <button type="button" class="big-choice-card" onclick="state.hospAction='진료 접수'; state.step='hospital_id'; renderMain();">
+            <span class="icon">🩺</span>
+            <span class="label">진료 접수</span>
+            <span class="desc">오늘 진료를 처음 접수</span>
+          </button>
+          <button type="button" class="big-choice-card" onclick="state.hospAction='진료비 수납'; state.step='hospital_id'; renderMain();">
+            <span class="icon">💳</span>
+            <span class="label">진료비 수납</span>
+            <span class="desc">진료 후 계산 · 처방전</span>
+          </button>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  if (state.step === "hospital_id") {
+    const shown = state.hospBirth ? state.hospBirth + " - ●●●●●●●" : "생년월일 6자리 입력";
+    el.innerHTML = `
+      <div class="hospital-box">
+        <h2 class="step-title">${state.hospAction} · 본인 확인</h2>
+        <div style="text-align:center; color:var(--text-muted); font-size:calc(13.5px * var(--scale));">
+          주민등록번호 앞 6자리(예: 710216)를 눌러 주세요. (연습용이므로 저장되지 않아요)
+        </div>
+        <div class="numpad-display">${shown}</div>
+        <div class="numpad-grid">
+          ${[1,2,3,4,5,6,7,8,9].map(n => `<button type="button" class="num-key" onclick="pressNum('${n}')">${n}</button>`).join("")}
+          <button type="button" class="num-key" onclick="state.hospBirth=''; renderMain();" style="font-size:14px;">전체지움</button>
+          <button type="button" class="num-key" onclick="pressNum('0')">0</button>
+          <button type="button" class="num-key" onclick="state.hospBirth=state.hospBirth.slice(0,-1); renderMain();">⌫</button>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn-secondary" onclick="state.step='hospital_home'; renderMain();">이전</button>
+          <button type="button" class="btn-primary" ${state.hospBirth.length === 6 ? "" : "disabled"} onclick="nextHospitalStep()">확인</button>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  if (state.step === "hospital_dept") {
+    const depts = ["내과", "정형외과", "이비인후과", "안과"];
+    el.innerHTML = `
+      <div class="hospital-box">
+        <h2 class="step-title">어느 진료과로 가시나요?</h2>
+        <div class="choice-grid" style="margin:0 auto;">
+          ${depts.map(d => `
+            <button type="button" class="big-choice-card" onclick="finishHospital('${d}')">
+              <span class="icon">🏥</span>
+              <span class="label">${d}</span>
+            </button>
+          `).join("")}
+        </div>
+        <button type="button" class="btn-secondary" onclick="state.step='hospital_id'; renderMain();">이전</button>
+      </div>
+    `;
+    return;
+  }
+
+  if (state.step === "hospital_done") {
+    el.innerHTML = `
+      <div class="step-panel">
+        <div class="receipt-paper">
+          <div style="font-weight:700; color:var(--green);">✅ ${state.hospAction} 완료</div>
+          <div style="font-size:calc(13px * var(--scale)); color:var(--text-muted);">${state.hospDept ? state.hospDept + " 대기번호" : "영수증 · 처방전 출력"}</div>
+          <div class="wait-num">${state.hospDept ? "A-12" : "수납완료"}</div>
+          <div class="receipt-lines">
+            <div class="receipt-row"><span>생년월일</span><span>${state.hospBirth}-●●●●●●●</span></div>
+            <div class="receipt-row"><span>업무</span><span>${state.hospAction}</span></div>
+            ${state.hospDept ? `<div class="receipt-row"><span>진료과</span><span>${state.hospDept} (대기 2명)</span></div>` : `<div class="receipt-row"><span>수납금액</span><span>5,400원 (카드)</span></div>`}
+          </div>
+          <button type="button" class="btn-primary" onclick="resetFlow()">처음 화면으로 돌아가기</button>
+        </div>
+      </div>
+    `;
+  }
+}
+
+function pressNum(n) {
+  if (state.hospBirth.length < 6) {
+    state.hospBirth += n;
+    renderMain();
+  }
+}
+
+function nextHospitalStep() {
+  if (state.hospAction === "진료 접수") {
+    state.step = "hospital_dept";
+  } else {
+    state.hospDept = "";
+    state.step = "hospital_done";
+  }
+  renderMain();
+}
+
+function finishHospital(dept) {
+  state.hospDept = dept;
+  state.step = "hospital_done";
+  speak(dept + " 접수가 완료되었습니다.");
+  checkMissionCompletion({ mode: "hospital", dept });
+  renderMain();
+}
+
+renderMission();
+renderMain();
+</script>
+</body>
+</html>
