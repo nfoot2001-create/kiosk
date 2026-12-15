@@ -1616,70 +1616,61 @@ function finishHospital(dept) {
 function renderGov(el) {
   if (state.step === "gov_home") {
     el.innerHTML = `
-      <div class="hosp-box">
-        <div class="hosp-header">
-          <div style="font-size:13px; opacity:0.9;">대한민국 정부24 · 구미시청</div>
-          <div style="font-family:'Do Hyeon',sans-serif; font-size:24px; margin-top:4px;">무인민원발급기</div>
-        </div>
-        <div class="hosp-body">
-          <div style="font-weight:700; font-size:16px; margin-bottom:14px;">발급받으실 서류를 선택해 주세요</div>
-          <div class="dept-grid">
-            ${["주민등록등본", "가족관계증명서", "건강보험자격득실확인서", "토지대장"].map(doc => `
-              <button type="button" class="dept-btn" onclick="state.govDoc='${doc}'; state.step='gov_id'; renderMain();">
-                <div style="font-size:22px; margin-bottom:4px;">📄</div>
-                ${doc}
-              </button>
-            `).join("")}
-          </div>
+      <div class="step-welcome">
+        <p class="welcome-sub">대한민국 정부24 · 구미시청 무인민원발급기</p>
+        <h2 class="welcome-title">발급받으실 서류를 눌러주세요</h2>
+        <div class="choice-grid">
+          ${["주민등록등본", "가족관계증명서", "건강보험자격득실확인서", "토지대장"].map(doc => `
+            <button type="button" class="big-choice-card" onclick="state.govDoc='${doc}'; state.step='gov_id'; renderMain();">
+              <span class="icon">📄</span>
+              <span class="label">${doc}</span>
+              <span class="desc">수수료 무료 (무인발급기)</span>
+            </button>
+          `).join("")}
         </div>
       </div>
     `;
   } else if (state.step === "gov_id") {
-    const masked = state.govBirth.padEnd(6, "•");
+    const shown = state.govBirth ? state.govBirth + " - ●●●●●●●" : "생년월일 6자리 입력";
     el.innerHTML = `
-      <div class="hosp-box">
-        <div class="hosp-header">
-          <div style="font-size:13px; opacity:0.9;">선택 서류: ${state.govDoc}</div>
-          <div style="font-family:'Do Hyeon',sans-serif; font-size:22px; margin-top:4px;">주민등록번호 앞 6자리 입력</div>
+      <div class="hospital-box">
+        <h2 class="step-title">${state.govDoc} · 본인 확인</h2>
+        <div style="text-align:center; color:var(--text-muted); font-size:calc(13.5px * var(--scale));">
+          주민등록번호 앞 6자리(예: 710216)를 눌러 주세요. (연습용)
         </div>
-        <div class="hosp-body">
-          <div class="num-display">${masked} - ●●●●●●●</div>
-          <div class="keypad">
-            ${[1,2,3,4,5,6,7,8,9].map(n => `<button type="button" class="key-btn" onclick="if(state.govBirth.length<6){state.govBirth+='${n}'; renderMain();}">${n}</button>`).join("")}
-            <button type="button" class="key-btn fn" onclick="state.govBirth=state.govBirth.slice(0,-1); renderMain();">← 지움</button>
-            <button type="button" class="key-btn" onclick="if(state.govBirth.length<6){state.govBirth+='0'; renderMain();}">0</button>
-            <button type="button" class="key-btn fn" onclick="state.govBirth=''; renderMain();">초기화</button>
-          </div>
-          <div style="display:flex; gap:10px; margin-top:16px;">
-            <button type="button" class="btn-secondary" onclick="resetFlow()">처음으로</button>
-            <button type="button" class="btn-primary" ${state.govBirth.length < 6 ? "disabled" : ""} onclick="state.step='gov_finger'; renderMain();">다음 단계 →</button>
-          </div>
+        <div class="numpad-display">${shown}</div>
+        <div class="numpad-grid">
+          ${[1,2,3,4,5,6,7,8,9].map(n => `<button type="button" class="num-key" onclick="if(state.govBirth.length<6){state.govBirth+='${n}'; renderMain();}">${n}</button>`).join("")}
+          <button type="button" class="num-key" onclick="state.govBirth=''; renderMain();" style="font-size:14px;">전체지움</button>
+          <button type="button" class="num-key" onclick="if(state.govBirth.length<6){state.govBirth+='0'; renderMain();}">0</button>
+          <button type="button" class="num-key" onclick="state.govBirth=state.govBirth.slice(0,-1); renderMain();">⌫</button>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn-secondary" onclick="resetFlow()">처음으로</button>
+          <button type="button" class="btn-primary" ${state.govBirth.length < 6 ? "disabled" : ""} onclick="state.step='gov_finger'; renderMain();">다음 단계 →</button>
         </div>
       </div>
     `;
   } else if (state.step === "gov_finger") {
     el.innerHTML = `
-      <div class="hosp-box">
-        <div class="hosp-header">
-          <div style="font-family:'Do Hyeon',sans-serif; font-size:22px;">지문 확인</div>
-        </div>
-        <div class="hosp-body" style="text-align:center;">
-          <div style="font-size:64px; margin:12px 0;">☝️</div>
-          <div style="font-weight:700; font-size:17px; margin-bottom:8px;">오른손 엄지손가락을 지문 인식기에 대 주세요</div>
-          <div style="color:var(--text-muted); font-size:14px; margin-bottom:18px;">연습 화면이므로 아래 버튼을 누르면 바로 발급됩니다.</div>
-          <button type="button" class="btn-primary" onclick="state.step='gov_done'; speak('${state.govDoc} 발급이 완료되었습니다.'); checkMissionCompletion({mode:'gov', govDoc:state.govDoc}); renderMain();">✅ 지문 인식 완료 · 발급하기</button>
+      <div class="hospital-box" style="text-align:center;">
+        <h2 class="step-title">지문 확인</h2>
+        <div style="font-size:64px; margin:16px 0;">☝️</div>
+        <div style="font-weight:700; font-size:17px; margin-bottom:8px;">오른손 엄지손가락을 지문 인식기에 대 주세요</div>
+        <div style="color:var(--text-muted); font-size:14px; margin-bottom:20px;">연습 화면이므로 아래 버튼을 누르면 바로 발급됩니다.</div>
+        <div class="btn-row">
+          <button type="button" class="btn-secondary" onclick="state.step='gov_id'; renderMain();">이전</button>
+          <button type="button" class="btn-primary" onclick="state.step='gov_done'; speak('${state.govDoc} 발급이 완료되었습니다.'); checkMissionCompletion({mode:'gov', govDoc:state.govDoc}); renderMain();">✅ 지문 인식 · 발급하기</button>
         </div>
       </div>
     `;
   } else if (state.step === "gov_done") {
     el.innerHTML = `
-      <div class="hosp-box">
-        <div class="hosp-header">
-          <div style="font-family:'Do Hyeon',sans-serif; font-size:22px;">서류 발급 완료!</div>
-        </div>
-        <div class="hosp-body" style="text-align:center;">
-          <div style="font-size:52px;">📄✨</div>
-          <div style="font-weight:800; font-size:18px; margin:10px 0;">${state.govDoc} (1부)</div>
+      <div class="hospital-box">
+        <div class="receipt-card">
+          <div style="font-size:48px;">📄✨</div>
+          <h2 class="step-title" style="margin:8px 0;">서류 발급 완료!</h2>
+          <div style="font-weight:800; font-size:18px; color:var(--accent); margin-bottom:12px;">${state.govDoc} (1부)</div>
           <div class="receipt-lines">
             <div class="receipt-row"><span>주민번호 앞자리</span><span>${state.govBirth}-●●●●●●●</span></div>
             <div class="receipt-row"><span>수수료</span><span>무료 (무인발급기 감면)</span></div>
@@ -1694,56 +1685,48 @@ function renderGov(el) {
 function renderAtm(el) {
   if (state.step === "atm_home") {
     el.innerHTML = `
-      <div class="hosp-box">
-        <div class="hosp-header">
-          <div style="font-size:13px; opacity:0.9;">365코너 · 현금자동입출금기</div>
-          <div style="font-family:'Do Hyeon',sans-serif; font-size:24px; margin-top:4px;">은행 ATM 연습</div>
-        </div>
-        <div class="hosp-body">
-          <div class="choice-grid">
-            <button type="button" class="big-choice-card" onclick="state.atmAction='예금 인출'; state.step='atm_amount'; renderMain();">
-              <span class="icon">💵</span>
-              <span class="label">예금 인출</span>
-              <span class="desc">통장·카드로 현금 찾기</span>
-            </button>
-            <button type="button" class="big-choice-card" onclick="state.atmAction='계좌 이체'; state.step='atm_amount'; renderMain();">
-              <span class="icon">📲</span>
-              <span class="label">계좌 이체</span>
-              <span class="desc">다른 계좌로 돈 보내기</span>
-            </button>
-          </div>
+      <div class="step-welcome">
+        <p class="welcome-sub">365코너 · 현금자동입출금기</p>
+        <h2 class="welcome-title">은행 ATM 연습 · 업무를 선택하세요</h2>
+        <div class="choice-grid">
+          <button type="button" class="big-choice-card" onclick="state.atmAction='예금 인출'; state.step='atm_amount'; renderMain();">
+            <span class="icon">💵</span>
+            <span class="label">예금 인출</span>
+            <span class="desc">통장·카드로 현금 찾기</span>
+          </button>
+          <button type="button" class="big-choice-card" onclick="state.atmAction='계좌 이체'; state.step='atm_amount'; renderMain();">
+            <span class="icon">📲</span>
+            <span class="label">계좌 이체</span>
+            <span class="desc">다른 계좌로 돈 보내기</span>
+          </button>
         </div>
       </div>
     `;
   } else if (state.step === "atm_amount") {
     el.innerHTML = `
-      <div class="hosp-box">
-        <div class="hosp-header">
-          <div style="font-family:'Do Hyeon',sans-serif; font-size:22px;">${state.atmAction} · 금액 선택</div>
+      <div class="hospital-box">
+        <h2 class="step-title">${state.atmAction} · 금액 선택</h2>
+        <div style="text-align:center; color:var(--text-muted); margin-bottom:14px;">원하시는 금액을 눌러 주세요</div>
+        <div class="dept-grid">
+          ${[10000, 30000, 50000, 100000, 200000, 300000].map(amt => `
+            <button type="button" class="dept-btn" onclick="state.atmAmount=${amt}; state.step='atm_done'; speak('${formatWon(amt)} 처리가 완료되었습니다.'); checkMissionCompletion({mode:'atm', atmAction:state.atmAction, atmAmount:amt}); renderMain();">
+              ${formatWon(amt)}
+            </button>
+          `).join("")}
         </div>
-        <div class="hosp-body">
-          <div style="font-weight:700; font-size:16px; margin-bottom:14px;">원하시는 금액을 눌러 주세요</div>
-          <div class="dept-grid">
-            ${[10000, 30000, 50000, 100000, 200000, 300000].map(amt => `
-              <button type="button" class="dept-btn" onclick="state.atmAmount=${amt}; state.step='atm_done'; speak('${formatWon(amt)} 처리가 완료되었습니다.'); checkMissionCompletion({mode:'atm', atmAction:state.atmAction, atmAmount:amt}); renderMain();">
-                ${formatWon(amt)}
-              </button>
-            `).join("")}
-          </div>
-          <button type="button" class="btn-secondary" style="margin-top:14px;" onclick="resetFlow()">취소하고 처음으로</button>
+        <div class="btn-row" style="margin-top:16px;">
+          <button type="button" class="btn-secondary" onclick="resetFlow()">취소하고 처음으로</button>
         </div>
       </div>
     `;
   } else if (state.step === "atm_done") {
     el.innerHTML = `
-      <div class="hosp-box">
-        <div class="hosp-header">
-          <div style="font-family:'Do Hyeon',sans-serif; font-size:22px;">${state.atmAction} 완료</div>
-        </div>
-        <div class="hosp-body" style="text-align:center;">
-          <div style="font-size:52px;">🏧💵</div>
-          <div style="font-weight:800; font-size:22px; color:var(--accent); margin:8px 0;">${formatWon(state.atmAmount)}</div>
-          <div style="color:var(--text-muted); font-size:14px; margin-bottom:14px;">카드와 명세표(현금)를 꼭 챙겨 주세요!</div>
+      <div class="hospital-box">
+        <div class="receipt-card">
+          <div style="font-size:48px;">🏧💵</div>
+          <h2 class="step-title" style="margin:8px 0;">${state.atmAction} 완료</h2>
+          <div style="font-weight:800; font-size:24px; color:var(--accent); margin:8px 0;">${formatWon(state.atmAmount)}</div>
+          <div style="color:var(--text-muted); font-size:14px; margin-bottom:16px;">카드와 명세표(현금)를 꼭 챙겨 주세요!</div>
           <button type="button" class="btn-primary" onclick="resetFlow()">처음 화면으로 돌아가기</button>
         </div>
       </div>
